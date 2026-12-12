@@ -53,9 +53,8 @@ def make_knowledge_handler(kb: KnowledgeBase, cfg: AgentConfig):
         query = str(params.arguments.get("query", ""))
         result = search_knowledge(kb, cfg, query)
         logger.info(
-            "tool={} query={!r} found={} top_score={}",
+            "tool={} found={} top_score={}",
             SEARCH_KNOWLEDGE,
-            query,
             result["found"],
             result["results"][0]["score"] if result["results"] else None,
         )

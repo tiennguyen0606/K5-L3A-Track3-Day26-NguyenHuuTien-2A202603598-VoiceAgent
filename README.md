@@ -1,5 +1,29 @@
 # Day 26 — Multimodal 2: Voice Agent hỏi đáp
 
+**An • Trợ lý nộp bài K5** hướng dẫn học viên về quy định, đánh giá và demo Day 26.
+Nguồn là bốn tài liệu trong repo, tổng cộng 20 mục FAQ và 33 câu đánh giá.
+Xem [số liệu retrieval](docs/EVALUATION.md) và [quy trình đo giọng nói](ARCHITECTURE.md).
+
+### Chạy với Gemini Live
+
+Sau khi cài phụ thuộc, sao chép `.env.example` thành `.env` nếu chưa có.
+Điền `GEMINI_API_KEY` và đặt `GEMINI_LIVE_MODEL=gemini-3.8-live`.
+Chế độ này dùng Gemini cho cả đầu vào và đầu ra âm thanh. Để trống tên model
+nếu muốn quay lại pipeline STT → LLM → TTS ở dưới.
+
+```powershell
+.\.venv\Scripts\voice-agent.exe check --online
+.\.venv\Scripts\voice-agent.exe run
+```
+
+Mở http://localhost:7860/client và bấm Connect. Chỉ gửi câu hỏi về lab,
+tránh đọc khóa hay thông tin riêng tư. Lệnh check kiểm tra quyền liệt kê model.
+Một cuộc gọi thành công mới xác nhận quyền truy cập âm thanh và hạn mức.
+
+Sau khi cài đặt, chạy `voice-agent eval --keyword-only` để đo bản gốc ở ngưỡng hiện tại
+và `voice-agent eval` để đo bản kết hợp vector. Sau một phiên nói, chạy
+`voice-agent latency "logs/transcript-*.jsonl"` để xem trung bình và p90.
+
 Track 3A / 3B · Voice model & agent
 
 | | |
@@ -125,7 +149,7 @@ Transcript mỗi phiên được ghi tại `logs/transcript-<session>.jsonl`. Lo
 Lệnh offline hữu ích (không cần mic, không gọi API):
 
 ```bash
-voice-agent ask "độ trễ là gì"     # xem tool search_knowledge trả gì
+voice-agent ask "Deadline mấy giờ?"     # xem tool search_knowledge trả gì
 voice-agent eval                   # retrieval accuracy trên eval/questions.json
 ```
 

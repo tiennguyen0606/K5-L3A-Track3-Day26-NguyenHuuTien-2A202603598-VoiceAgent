@@ -91,3 +91,17 @@ def test_system_prompt_enforces_voice_and_grounding(base_env):
     assert "Mai" in prompt
     assert SEARCH_KNOWLEDGE in prompt
     assert "markdown" in prompt
+    assert "gạch chéo" in prompt
+
+
+def test_gemini_live_registers_knowledge_and_local_turns(base_env):
+    from voice_agent.bot import build_conversation
+    from voice_agent.knowledge import KnowledgeBase
+
+    cfg = load_config(
+        {**base_env, "GEMINI_LIVE_MODEL": "gemini-3.8-live", "GEMINI_API_KEY": "test-only"}
+    )
+    llm, _, turns = build_conversation(cfg, KnowledgeBase.from_file(cfg.knowledge_path))
+    assert type(llm).__name__ == "GeminiLiveLLMService"
+    assert llm.has_function(SEARCH_KNOWLEDGE)
+    assert len(turns.stop) == 1

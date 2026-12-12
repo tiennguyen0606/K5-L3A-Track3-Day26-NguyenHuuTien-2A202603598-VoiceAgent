@@ -18,7 +18,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .config import AgentConfig
-from .knowledge import KnowledgeBase
+from .knowledge import KeywordKnowledgeBase
 
 
 @dataclass(frozen=True)
@@ -52,7 +52,7 @@ def load_cases(path: Path) -> list[EvalCase]:
     return cases
 
 
-def run_eval(kb: KnowledgeBase, cfg: AgentConfig, cases: list[EvalCase]) -> list[EvalResult]:
+def run_eval(kb: KeywordKnowledgeBase, cfg: AgentConfig, cases: list[EvalCase]) -> list[EvalResult]:
     results = []
     for case in cases:
         hits = kb.search(case.question, top_k=1, min_score=cfg.kb_min_score)

@@ -1,12 +1,134 @@
 [
-  {"question": "voice agent là cái gì vậy", "expect": "Voice agent là gì?"},
-  {"question": "pipeline cascade hoạt động ra sao", "expect": "Pipeline cascade STT LLM TTS hoạt động như thế nào?"},
-  {"question": "STT là gì", "expect": "Speech-to-Text STT là gì?"},
-  {"question": "tổng hợp giọng nói text to speech", "expect": "Text-to-Speech TTS là gì?"},
-  {"question": "VAD dùng để làm gì", "expect": "VAD phát hiện giọng nói là gì?"},
-  {"question": "do tre cua voice agent", "expect": "Độ trễ latency trong voice agent là gì?"},
-  {"question": "cách giảm độ trễ cho bot", "expect": "Làm sao để giảm độ trễ?"},
-  {"question": "ngắt lời bot khi nó đang nói", "expect": "Barge-in hay ngắt lời là gì?"},
-  {"question": "giá vàng hôm nay bao nhiêu", "expect": null},
-  {"question": "thời tiết Hà Nội ngày mai", "expect": null}
+  {
+    "question": "Một đội tối đa mấy thành viên?",
+    "expect": "Làm theo nhóm có bắt buộc không, quy mô nhóm thế nào?"
+  },
+  {
+    "question": "dat ten repo ca nhan sao vay",
+    "expect": "Đặt tên repo cá nhân thế nào?"
+  },
+  {
+    "question": "Nhóm mình dùng chung repo nào?",
+    "expect": "Nhóm dùng repo của ai?"
+  },
+  {
+    "question": "Phải ghi phân công ở đâu?",
+    "expect": "Phân công trong TEAM.md cần ghi gì?"
+  },
+  {
+    "question": "Deadline mấy giờ vậy?",
+    "expect": "Hạn nộp bài lúc nào?"
+  },
+  {
+    "question": "Xin kéo dài thời hạn thêm được bao lâu?",
+    "expect": "Gia hạn tối đa bao lâu?"
+  },
+  {
+    "question": "Cả nhóm chỉ cần một người nộp lên LMS à?",
+    "expect": "Nộp link repo lên LMS ra sao?"
+  },
+  {
+    "question": "Thời lượng clip là mấy phút?",
+    "expect": "Video demo dài bao lâu?"
+  },
+  {
+    "question": "Demo cần quay những tình huống gì?",
+    "expect": "Video demo cần tình huống nào?"
+  },
+  {
+    "question": "Cấp quyền xem clip trên Drive sao nhỉ?",
+    "expect": "Chia sẻ video trên Google Drive thế nào?"
+  },
+  {
+    "question": "để link video ở file nào",
+    "expect": "Dán link video ở đâu, có đưa bản ghi âm lên Git không?"
+  },
+  {
+    "question": "Dùng ChatGPT thì khai báo chỗ nào?",
+    "expect": "Khai báo sử dụng AI ở đâu?"
+  },
+  {
+    "question": "Lỡ commit API key rồi làm sao?",
+    "expect": "Bảo vệ API key thế nào?"
+  },
+  {
+    "question": "Có cần ẩn thông tin cá nhân trong transcript?",
+    "expect": "Được trích transcript vào báo cáo không?"
+  },
+  {
+    "question": "Kho kiến thức cần ít nhất mấy mục?",
+    "expect": "Knowledge base tối thiểu bao nhiêu mục?"
+  },
+  {
+    "question": "bo cau hoi eval phai co may cau ngoai pham vi",
+    "expect": "Bộ câu hỏi eval cần bao nhiêu câu?"
+  },
+  {
+    "question": "Tìm kiếm phải đạt độ chính xác bao nhiêu?",
+    "expect": "Ngưỡng retrieval accuracy là bao nhiêu?"
+  },
+  {
+    "question": "Khi tinh chỉnh cần thử mấy cấu hình?",
+    "expect": "Tuning cần thử bao nhiêu cấu hình?"
+  },
+  {
+    "question": "Làm hết bài nâng cao được cộng mấy điểm?",
+    "expect": "Điểm bonus tối đa bao nhiêu?"
+  },
+  {
+    "question": "Lệnh kiểm tra bài trước khi nộp là gì?",
+    "expect": "Kiểm tra trước khi nộp bằng lệnh nào?"
+  },
+  {
+    "question": "Học phí kỳ sau bao nhiêu?",
+    "expect": null
+  },
+  {
+    "question": "Mai trời có mưa không?",
+    "expect": null
+  },
+  {
+    "question": "Mật khẩu wifi trường là gì?",
+    "expect": null
+  },
+  {
+    "question": "Lịch thi cuối kỳ khi nào?",
+    "expect": null
+  },
+  {
+    "question": "Mua micro hãng nào tốt?",
+    "expect": null
+  },
+  {
+    "question": "Deadline đăng ký học bổng?",
+    "expect": null
+  },
+  {
+    "question": "Cách đổi mật khẩu LMS?",
+    "expect": null
+  },
+  {
+    "question": "Ai chấm bài?",
+    "expect": null
+  },
+  {
+    "question": "Trễ hạn bị trừ mấy điểm?",
+    "expect": null
+  },
+  {
+    "question": "Còn bao lâu để nộp bài?",
+    "expect": "Hạn nộp bài lúc nào?"
+  },
+  {
+    "question": "Nhóm bốn người có được không?",
+    "expect": "Làm theo nhóm có bắt buộc không, quy mô nhóm thế nào?"
+  },
+  {
+    "question": "Clip dài mấy phút?",
+    "expect": "Video demo dài bao lâu?"
+  },
+  {
+    "question": "Mình nên dán URL demo chỗ nào?",
+    "expect": "Dán link video ở đâu, có đưa bản ghi âm lên Git không?"
+  }
 ]

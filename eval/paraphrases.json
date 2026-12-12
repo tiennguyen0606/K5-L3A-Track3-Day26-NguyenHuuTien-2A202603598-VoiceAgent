@@ -1,0 +1,66 @@
+[
+  {
+    "question": "Có bắt buộc làm theo nhóm không?",
+    "expect": "Làm theo nhóm có bắt buộc không, quy mô nhóm thế nào?"
+  },
+  {
+    "question": "Tên repo cá nhân có được viết dấu không?",
+    "expect": "Đặt tên repo cá nhân thế nào?"
+  },
+  {
+    "question": "Coach cho gia hạn được mấy tiếng?",
+    "expect": "Gia hạn tối đa bao lâu?"
+  },
+  {
+    "question": "Đại diện nhóm nộp hộ trên LMS được chứ?",
+    "expect": "Nộp link repo lên LMS ra sao?"
+  },
+  {
+    "question": "Độ dài video giới thiệu sản phẩm?",
+    "expect": "Video demo dài bao lâu?"
+  },
+  {
+    "question": "Video cần diễn cảnh nào?",
+    "expect": "Video demo cần tình huống nào?"
+  },
+  {
+    "question": "Drive phải chia sẻ công khai à?",
+    "expect": "Chia sẻ video trên Google Drive thế nào?"
+  },
+  {
+    "question": "Dùng Copilot có cần ghi vào báo cáo?",
+    "expect": "Khai báo sử dụng AI ở đâu?"
+  },
+  {
+    "question": "Khóa API bị lộ phải xử lý thế nào?",
+    "expect": "Bảo vệ API key thế nào?"
+  },
+  {
+    "question": "Bao nhiêu phần trăm retrieval accuracy là đủ?",
+    "expect": "Ngưỡng retrieval accuracy là bao nhiêu?"
+  },
+  {
+    "question": "Có giới hạn số điểm cộng không?",
+    "expect": "Điểm bonus tối đa bao nhiêu?"
+  },
+  {
+    "question": "Có được đẩy bản ghi âm lên Git không?",
+    "expect": "Dán link video ở đâu, có đưa bản ghi âm lên Git không?"
+  },
+  {
+    "question": "Video phải có độ phân giải bao nhiêu?",
+    "expect": null
+  },
+  {
+    "question": "Nộp muộn bị trừ bao nhiêu phần trăm?",
+    "expect": null
+  },
+  {
+    "question": "Xin link lớp học trên Zoom",
+    "expect": null
+  },
+  {
+    "question": "Lab tuần sau làm gì?",
+    "expect": null
+  }
+]

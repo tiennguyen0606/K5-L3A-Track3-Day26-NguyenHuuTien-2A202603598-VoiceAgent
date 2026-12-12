@@ -18,6 +18,7 @@ TTS_PROVIDERS = ("openai", "cartesia")
 
 # Provider -> biến môi trường chứa API key.
 API_KEY_ENV = {
+    "gemini": "GEMINI_API_KEY",
     "openai": "OPENAI_API_KEY",
     "anthropic": "ANTHROPIC_API_KEY",
     "deepgram": "DEEPGRAM_API_KEY",
@@ -42,14 +43,15 @@ class ConfigError(ValueError):
 
 @dataclass(frozen=True)
 class AgentConfig:
-    agent_name: str = "Trợ lý Day 26"
+    live_model: str = ""
+    agent_name: str = "An, trợ lý nộp bài Day 26"
     language: str = "vi"
     greeting: str = ""
     persona: str = ""
 
     knowledge_path: Path = PROJECT_ROOT / "knowledge" / "faq.md"
     kb_top_k: int = 3
-    kb_min_score: float = 0.2
+    kb_min_score: float = 0.32
 
     llm_provider: str = "openai"
     llm_model: str = ""
@@ -80,6 +82,8 @@ class AgentConfig:
         return explicit or DEFAULT_MODELS.get((kind, provider), "")
 
     def required_providers(self) -> set[str]:
+        if self.live_model:
+            return {"gemini"}
         return {self.llm_provider, self.stt_provider, self.tts_provider}
 
     def api_key(self, provider: str) -> str:
@@ -116,6 +120,13 @@ class AgentConfig:
 
     def summary(self) -> dict[str, str]:
         """Bảng tóm tắt để in ra màn hình — key đã được che."""
+        if self.live_model:
+            return {
+                "agent": self.agent_name,
+                "speech-to-speech": self.live_model,
+                "vad": f"{self.vad_stop_secs}s",
+                "GEMINI_API_KEY": "đã đặt" if self.api_key("gemini") else "chưa đặt",
+            }
         return {
             "agent": f"{self.agent_name} ({self.language})",
             "knowledge": str(self.knowledge_path),
@@ -152,13 +163,20 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         knowledge = PROJECT_ROOT / knowledge
 
     cfg = AgentConfig(
-        agent_name=get("AGENT_NAME", "Trợ lý Day 26"),
+        live_model=get("GEMINI_LIVE_MODEL"),
+        agent_name=get("AGENT_NAME", "An, trợ lý nộp bài Day 26"),
         language=get("AGENT_LANGUAGE", "vi") or "vi",
-        greeting=get("AGENT_GREETING"),
-        persona=get("AGENT_PERSONA"),
+        greeting=get(
+            "AGENT_GREETING",
+            "Chào bạn, mình là An. Bạn muốn hỏi về bài nộp hay video demo của lab Day 26?",
+        ),
+        persona=get(
+            "AGENT_PERSONA",
+            "Bạn hướng dẫn lớp K5 nộp lab Voice Agent. Nói ngắn gọn và không yêu cầu khóa API.",
+        ),
         knowledge_path=knowledge,
         kb_top_k=_parse(errors, "KB_TOP_K", get("KB_TOP_K", "3"), int),
-        kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.2"), float),
+        kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.32"), float),
         llm_provider=get("LLM_PROVIDER", "openai").lower() or "openai",
         llm_model=get("LLM_MODEL"),
         llm_base_url=get("LLM_BASE_URL"),

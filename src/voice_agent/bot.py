@@ -4,6 +4,8 @@
          ─► TTS ─► transport.output ─► Loa
                                    └─► assistant aggregator (lưu lịch sử hội thoại)
 
+Gemini Live thay ba tầng STT, LLM và TTS khi có GEMINI_LIVE_MODEL.
+
 Chạy:  voice-agent run      (hoặc: python -m voice_agent.bot)
 Mở:    http://localhost:7860/client
 """
@@ -31,10 +33,47 @@ from pipecat.workers.runner import WorkerRunner
 
 from .config import AgentConfig, load_config
 from .knowledge import KnowledgeBase
+from .latency import LatencyObserver
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
 from .transcript import TranscriptLogger
+
+
+def build_conversation(cfg: AgentConfig, kb: KnowledgeBase):
+    """Dùng chung schema và handler cho Gemini Live và cascade."""
+    tools = ToolsSchema(standard_tools=[knowledge_tool_schema()])
+    turns = None
+    if cfg.live_model:
+        from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService, GeminiVADParams
+        from pipecat.turns.user_stop.speech_timeout_user_turn_stop_strategy import (
+            SpeechTimeoutUserTurnStopStrategy,
+        )
+        from pipecat.turns.user_turn_strategies import UserTurnStrategies
+
+        turns = UserTurnStrategies(
+            stop=[SpeechTimeoutUserTurnStopStrategy(user_speech_timeout=0.0)]
+        )
+        llm = GeminiLiveLLMService(
+            api_key=cfg.api_key("gemini"),
+            tools=tools,
+            settings=GeminiLiveLLMService.Settings(
+                model=cfg.live_model,
+                voice="Kore",
+                system_instruction=build_system_prompt(cfg)
+                + "\nKhi đúng chủ đề, tra cứu bằng nguyên tiêu đề dưới đây. "
+                "Nếu có nhiều ý, gọi riêng từng ý. Ngoài phạm vi giữ nguyên câu hỏi. "
+                "Tiêu đề chỉ giúp chọn truy vấn, phải lấy câu trả lời từ công cụ.\n"
+                + "\n".join(entry.question for entry in kb.entries),
+                vad=GeminiVADParams(disabled=True),
+            ),
+        )
+    else:
+        llm = build_llm(cfg, build_system_prompt(cfg))
+    llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg))
+
+    context = LLMContext() if cfg.live_model else LLMContext(tools=tools)
+    return llm, context, turns
 
 
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: AgentConfig):
@@ -43,43 +82,35 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     kb = KnowledgeBase.from_file(cfg.knowledge_path)
     logger.info("Session {} | KB {} mục | {}", session_id, len(kb), cfg.summary())
 
-    stt = build_stt(cfg)
-    llm = build_llm(cfg, build_system_prompt(cfg))
-    tts = build_tts(cfg)
-    llm.register_function(SEARCH_KNOWLEDGE, make_knowledge_handler(kb, cfg))
-
-    context = LLMContext(tools=ToolsSchema(standard_tools=[knowledge_tool_schema()]))
+    llm, context, turns = build_conversation(cfg, kb)
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context,
         user_params=LLMUserAggregatorParams(
             vad_analyzer=build_vad(cfg),
+            user_turn_strategies=turns,
             # Không cho chen ngang: tắt mic phía agent trong lúc bot đang nói.
             user_mute_strategies=[] if cfg.allow_interruptions else [AlwaysUserMuteStrategy()],
         ),
     )
 
+    conversation = [user_aggregator, llm]
+    if not cfg.live_model:
+        conversation = [build_stt(cfg), *conversation, build_tts(cfg)]
     pipeline = Pipeline(
-        [
-            transport.input(),
-            stt,
-            user_aggregator,
-            llm,
-            tts,
-            transport.output(),
-            assistant_aggregator,
-        ]
+        [transport.input(), *conversation, transport.output(), assistant_aggregator]
     )
 
     worker = PipelineWorker(
         pipeline,
         # enable_metrics: log TTFB/processing time của STT, LLM, TTS -> dùng cho bảng latency.
+        observers=[LatencyObserver(transcript)],
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
     )
     runner = WorkerRunner(handle_sigint=runner_args.handle_sigint)
     await runner.add_workers(worker)
 
-    @user_aggregator.event_handler("on_user_turn_stopped")
-    async def on_user_turn_stopped(aggregator, strategy, message):
+    @user_aggregator.event_handler("on_user_turn_message_added")
+    async def on_user_turn_message_added(aggregator, message):
         transcript.write("user", message.content)
 
     @assistant_aggregator.event_handler("on_assistant_turn_stopped")
@@ -88,7 +119,12 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
 
     @worker.rtvi.event_handler("on_client_ready")
     async def on_client_ready(rtvi):
-        if cfg.greeting:
+        if cfg.live_model:
+            context.add_message(
+                {"role": "user", "content": "Hãy chào bằng câu này: " + cfg.greeting}
+            )
+            await worker.queue_frames([LLMRunFrame()])
+        elif cfg.greeting:
             context.add_message({"role": "assistant", "content": cfg.greeting})
             transcript.write("assistant", cfg.greeting, greeting=True)
             await worker.queue_frames([TTSSpeakFrame(cfg.greeting)])

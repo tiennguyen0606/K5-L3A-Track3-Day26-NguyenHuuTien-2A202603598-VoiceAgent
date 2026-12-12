@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ghi demo Day 26</title>
+<style>
+body{max-width:680px;margin:6vh auto;padding:0 22px;font:18px/1.6 system-ui;color:#132e35;background:#f4f8f7}
+button,a{color:#006453;font:inherit;font-weight:600}
+button{border:1px solid;padding:8px 18px;border-radius:10px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+video{width:100%;border-radius:14px;background:#102a30}
+</style>
+<h1>Ghi demo Day 26</h1>
+<p>Dùng tai nghe. Mở <a href="http://localhost:7860/client" target="_blank" rel="noopener">tab Voice Agent</a>
+trong Chrome, kết nối bot rồi quay lại đây. Khi chia sẻ, chỉ chọn tab Voice Agent và bật âm thanh của tab.</p>
+<button id="start">Bắt đầu ghi</button>
+<button id="stop" disabled>Dừng ghi</button>
+<p id="statusText" role="status">Video được xử lý trên máy. Tự dừng sau 115 giây.</p>
+<a id="download" download="Day26-demo.webm" hidden>Tải video WebM</a>
+<video id="preview" muted playsinline></video>
+<ol>
+<li>Hỏi hạn nộp lab và nghe câu trả lời.</li>
+<li>Hỏi học phí kỳ sau để kiểm tra từ chối.</li>
+<li>Hỏi các tình huống cần có trong demo. Khi bot đang nói, chen vào hỏi thời lượng video.</li>
+</ol>
+<script>
+const element = id => document.getElementById(id);
+const start = element('start'), stop = element('stop'), preview = element('preview');
+const statusText = element('statusText'), download = element('download');
+start.onclick = async () => {
+  start.disabled = true;
+  let tab, mic, context, timer, recorder;
+  const release = () => {
+    clearInterval(timer);
+    for (const stream of [tab, mic]) stream?.getTracks().forEach(track => track.stop());
+    context?.close();
+    start.disabled = false;
+    stop.disabled = true;
+  };
+  try {
+    context = new AudioContext();
+    tab = await navigator.mediaDevices.getDisplayMedia({
+      video: {displaySurface:'browser'}, audio:true, selfBrowserSurface:'exclude',
+      surfaceSwitching:'exclude', monitorTypeSurfaces:'exclude'
+    });
+    const screen = tab.getVideoTracks()[0];
+    if (screen.getSettings().displaySurface !== 'browser' || !tab.getAudioTracks().length)
+      throw Error('Hãy chọn một tab Chrome và bật chia sẻ âm thanh của tab.');
+    mic = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
+    await context.resume();
+    const mix = context.createMediaStreamDestination();
+    for (const stream of [tab, mic]) context.createMediaStreamSource(stream).connect(mix);
+    const output = new MediaStream([screen, ...mix.stream.getAudioTracks()]);
+    recorder = new MediaRecorder(output, {mimeType:'video/webm'});
+    const chunks = [];
+    recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+    stop.onclick = () => { if (recorder.state === 'recording') recorder.stop(); };
+    for (const track of [...tab.getTracks(), ...mic.getTracks()]) track.onended = stop.onclick;
+    recorder.onstop = () => {
+      release();
+      preview.srcObject = null;
+      if (!chunks.length) { statusText.textContent = 'Không thu được video.'; return; }
+      if (download.href) URL.revokeObjectURL(download.href);
+      download.href = URL.createObjectURL(new Blob(chunks, {type:recorder.mimeType}));
+      download.hidden = false;
+      preview.src = download.href;
+      preview.controls = true;
+      preview.muted = false;
+      statusText.textContent = 'Nghe lại cả hai giọng và tải video trước khi đóng trang.';
+    };
+    recorder.start(1000);
+    preview.controls = false;
+    preview.muted = true;
+    preview.srcObject = output;
+    preview.play().catch(() => {});
+    stop.disabled = false;
+    const began = performance.now();
+    statusText.textContent = 'Đang ghi…';
+    timer = setInterval(() => {
+      const elapsed = Math.floor((performance.now() - began)/1000);
+      statusText.textContent = 'Đang ghi · ' + elapsed + ' giây';
+      if (elapsed >= 115) stop.onclick();
+    }, 500);
+  } catch (error) {
+    release();
+    statusText.textContent = 'Chưa ghi được. ' + error.message;
+  }
+};
+</script>
+</html>

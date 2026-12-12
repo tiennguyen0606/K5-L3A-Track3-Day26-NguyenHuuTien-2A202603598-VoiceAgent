@@ -1,18 +1,6 @@
-"""Knowledge base dạng Markdown + tìm kiếm từ khoá đơn giản (không cần embedding).
+"""FAQ Markdown với tìm kiếm IDF và vector khái niệm tiếng Việt.
 
-Định dạng file (xem knowledge/faq.md)::
-
-    # Tiêu đề tuỳ ý (bỏ qua)
-
-    ## Câu hỏi 1?
-    Câu trả lời 1, có thể nhiều dòng.
-
-    ## Câu hỏi 2?
-    ...
-
-Tìm kiếm chuẩn hoá tiếng Việt (bỏ dấu, chữ thường) và so khớp unigram + bigram âm tiết,
-nên "do tre la gi" vẫn khớp với "Độ trễ là gì?". Đây là baseline: học viên có thể
-thay bằng embedding/RAG trong bài nâng cao, miễn giữ nguyên interface ``search``.
+Mỗi mục bắt đầu bằng tiêu đề cấp hai, theo sau là câu trả lời.
 """
 
 from __future__ import annotations
@@ -22,6 +10,9 @@ import re
 import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Self
+
+from .vectors import ConceptIndex, features
 
 # Âm tiết quá phổ biến, không mang nghĩa khi so khớp (đã bỏ dấu).
 _STOPWORD_TEXT = (
@@ -100,7 +91,7 @@ def parse_markdown(text: str) -> list[Entry]:
     return entries
 
 
-class KnowledgeBase:
+class KeywordKnowledgeBase:
     def __init__(self, entries: list[Entry]):
         if not entries:
             raise KnowledgeBaseError("Knowledge base rỗng: cần ít nhất một mục '## Câu hỏi'")
@@ -117,7 +108,7 @@ class KnowledgeBase:
         self._max_idf = math.log(1 + n)
 
     @classmethod
-    def from_file(cls, path: Path) -> KnowledgeBase:
+    def from_file(cls, path: Path) -> Self:
         return cls(parse_markdown(Path(path).read_text(encoding="utf-8")))
 
     def __len__(self) -> int:
@@ -135,17 +126,32 @@ class KnowledgeBase:
             return []
         weights = {g: self._idf.get(g, self._max_idf) for g in query_grams}
         denominator = sum(weights.values())
+        similarities = self._similarities(query)
         ranked: list[tuple[float, float, Hit]] = []
-        for entry, q_grams, a_grams in self._index:
+        for i, (entry, q_grams, a_grams) in enumerate(self._index):
             total = 0.0
             for gram, weight in weights.items():
                 if gram in q_grams:
                     total += QUESTION_WEIGHT * weight
                 elif gram in a_grams:
                     total += ANSWER_WEIGHT * weight
-            score = total / denominator
+            score = min(1.0, max(total / denominator, similarities[i]))
             if score > 0 and score >= min_score:
                 coverage = len(q_grams & query_grams) / len(q_grams) if q_grams else 0.0
                 ranked.append((score, coverage, Hit(entry, score)))
         ranked.sort(key=lambda t: (t[0], t[1]), reverse=True)
         return [hit for _, _, hit in ranked[:top_k]]
+
+    def _similarities(self, query: str) -> list[float]:
+        return [0.0] * len(self)
+
+
+class KnowledgeBase(KeywordKnowledgeBase):
+    """Giữ điểm lớn hơn giữa độ phủ từ khóa và cosine của vector tiêu đề."""
+
+    def __init__(self, entries: list[Entry]):
+        super().__init__(entries)
+        self.concepts = ConceptIndex([features(normalize(e.question), STOPWORDS) for e in entries])
+
+    def _similarities(self, query: str) -> list[float]:
+        return self.concepts.similarities(features(normalize(query), STOPWORDS))

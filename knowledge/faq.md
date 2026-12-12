@@ -1,34 +1,63 @@
-# Knowledge base mẫu — Voice Agent cơ bản
+# Hướng dẫn nộp lab Voice Agent K5
 
-Mỗi mục bắt đầu bằng "## Câu hỏi". Phần bên dưới là câu trả lời mà agent được phép dùng.
-Học viên thay file này bằng tài liệu của domain mình chọn (tối thiểu 15 mục).
+Nguồn nội bộ: SUBMISSION.md, RULES.md, CHECKPOINTS.md và RUBRIC.md.
 
-## Voice agent là gì?
-Voice agent là hệ thống trò chuyện bằng giọng nói: nghe người dùng nói, hiểu ý định, có thể gọi công cụ để lấy thông tin, rồi trả lời lại bằng giọng nói theo thời gian thực.
+## Làm theo nhóm có bắt buộc không, quy mô nhóm thế nào?
+Bạn có thể làm cá nhân hoặc lập nhóm hai đến ba người.
 
-## Pipeline cascade STT LLM TTS hoạt động như thế nào?
-Pipeline cascade gồm ba bước nối tiếp. Speech-to-Text chuyển giọng nói thành văn bản, mô hình ngôn ngữ LLM đọc văn bản và tạo câu trả lời, sau đó Text-to-Speech đọc câu trả lời thành giọng nói. Ưu điểm là dễ thay từng thành phần và dễ debug.
+## Đặt tên repo cá nhân thế nào?
+Dùng mẫu K5-L3A-Track3-Day26-HoTen-MSSV-VoiceAgent. Thay lớp, họ tên và mã sinh viên của bạn. Viết tên không dấu, không khoảng trắng.
 
-## Speech-to-Text STT là gì?
-Speech-to-Text, hay nhận dạng giọng nói, là mô hình chuyển âm thanh thành văn bản. Ví dụ Whisper, GPT-4o Transcribe hoặc Deepgram Nova. Chất lượng STT ảnh hưởng trực tiếp tới việc agent hiểu đúng câu hỏi.
+## Nhóm dùng repo của ai?
+Cả nhóm dùng chung một repo của trưởng nhóm. Thay phần họ tên và mã sinh viên trong mẫu cá nhân bằng tên nhóm.
 
-## Text-to-Speech TTS là gì?
-Text-to-Speech là mô hình tổng hợp giọng nói từ văn bản. Có thể chỉnh giọng đọc, tốc độ và phong cách. TTS dạng streaming giúp phát âm thanh ngay khi có câu đầu tiên, giảm thời gian chờ.
+## Phân công trong TEAM.md cần ghi gì?
+Nếu làm nhóm, ghi rõ từng thành viên và phần việc của người đó trong TEAM.md.
 
-## VAD phát hiện giọng nói là gì?
-VAD, viết tắt của Voice Activity Detection, xác định lúc nào người dùng đang nói và lúc nào im lặng. Dự án này dùng Silero VAD. Tham số stop secs quyết định im lặng bao lâu thì coi là người dùng đã nói xong.
+## Hạn nộp bài lúc nào?
+Hạn là 23 giờ 59 ngày làm lab theo giờ Việt Nam.
 
-## Độ trễ latency trong voice agent là gì?
-Độ trễ là khoảng thời gian từ lúc người dùng ngừng nói đến lúc nghe được âm thanh đầu tiên của bot. Hội thoại tự nhiên cần độ trễ dưới khoảng một giây. Độ trễ gồm thời gian chờ VAD, STT, thời gian ra token đầu tiên của LLM và thời gian ra âm thanh đầu tiên của TTS.
+## Gia hạn tối đa bao lâu?
+Coach có thể gia hạn tối đa 48 giờ.
 
-## Làm sao để giảm độ trễ?
-Có thể giảm stop secs của VAD, chọn model LLM nhỏ và nhanh, giới hạn số token trả lời, dùng TTS streaming và đặt server gần người dùng. Đổi lại, stop secs quá nhỏ sẽ dễ cắt ngang khi người dùng ngập ngừng.
+## Nộp link repo lên LMS ra sao?
+Từng người tự nộp đường dẫn repo lên LMS. Các thành viên cùng nhóm nộp cùng một đường dẫn.
 
-## Barge-in hay ngắt lời là gì?
-Barge-in là khả năng người dùng nói chen ngang khi bot đang nói. Khi phát hiện người dùng nói, bot dừng phát âm thanh và lắng nghe câu mới. Trong dự án này bật tắt bằng biến ALLOW INTERRUPTIONS.
+## Video demo dài bao lâu?
+Quay màn hình có tiếng từ một đến hai phút.
 
-## Function calling giúp gì cho voice agent?
-Function calling cho phép LLM gọi công cụ như tra cứu tài liệu, kiểm tra đơn hàng hay đặt lịch. Nhờ vậy câu trả lời dựa trên dữ liệu thật thay vì mô hình tự đoán, giảm hiện tượng bịa thông tin.
+## Video demo cần tình huống nào?
+Cho thấy bot trả lời đúng, từ chối câu ngoài phạm vi và phản ứng khi bạn ngắt lời.
 
-## Pipecat là gì?
-Pipecat là framework mã nguồn mở bằng Python để xây dựng voice agent thời gian thực. Pipecat ghép các thành phần như transport, STT, LLM, TTS thành một pipeline và hỗ trợ nhiều nhà cung cấp dịch vụ khác nhau.
+## Chia sẻ video trên Google Drive thế nào?
+Bật quyền xem cho bất kỳ ai có đường liên kết. Thử mở bằng cửa sổ ẩn danh trước khi nộp.
+
+## Dán link video ở đâu, có đưa bản ghi âm lên Git không?
+Dán liên kết tệp Google Drive vào report/README.md. Không đưa video hay bản ghi âm vào Git.
+
+## Khai báo sử dụng AI ở đâu?
+Trong report/README.md, ghi tên công cụ AI và phần việc được hỗ trợ. Bạn phải giải thích được nội dung đã nộp.
+
+## Bảo vệ API key thế nào?
+Chỉ lưu khóa trong tệp .env và không commit tệp này. Nếu lỡ commit, hãy thu hồi khóa tại nhà cung cấp ngay, chỉ xóa commit là chưa đủ.
+
+## Được trích transcript vào báo cáo không?
+Chỉ đưa trích đoạn vào docs/EVALUATION.md sau khi xóa thông tin cá nhân. Phải dùng dữ liệu đo thật.
+
+## Knowledge base tối thiểu bao nhiêu mục?
+Viết ít nhất 15 mục trong knowledge/faq.md. Mỗi mục có tiêu đề cấp hai và câu trả lời bên dưới.
+
+## Bộ câu hỏi eval cần bao nhiêu câu?
+Chuẩn bị ít nhất 15 câu trong eval/questions.json. Ít nhất ba câu ngoài phạm vi có giá trị expect là null.
+
+## Ngưỡng retrieval accuracy là bao nhiêu?
+Cần đạt ít nhất 80 phần trăm khi chạy voice-agent eval. Lệnh này chỉ đo khả năng tìm đúng mục hoặc không trả kết quả.
+
+## Tuning cần thử bao nhiêu cấu hình?
+Thử ít nhất ba cấu hình với cùng năm câu hỏi trở lên. Ghi số đo thật và lý do lựa chọn ở mục bốn của ARCHITECTURE.md.
+
+## Điểm bonus tối đa bao nhiêu?
+Phần nâng cao cộng tối đa mười điểm. Tổng điểm sau khi cộng không vượt quá một trăm.
+
+## Kiểm tra trước khi nộp bằng lệnh nào?
+Chạy ruff check ., pytest -q và voice-agent submission-check. Kiểm tra thêm trạng thái CI trên GitHub và quyền xem video.

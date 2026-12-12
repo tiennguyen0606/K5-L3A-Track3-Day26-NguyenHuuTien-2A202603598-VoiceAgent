@@ -1,17 +1,22 @@
-"""CLI: voice-agent {check, ask, eval, run, submission-check}."""
+"""CLI: voice-agent {check, ask, eval, latency, run, submission-check}."""
 
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import re
 import subprocess
 import sys
+from glob import glob
+from pathlib import Path
+from statistics import fmean
 
 from .config import PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
-from .knowledge import KnowledgeBase
+from .knowledge import KeywordKnowledgeBase, KnowledgeBase
 from .tools import search_knowledge
+from .transcript import read_transcript
 
 EVAL_PATH = PROJECT_ROOT / "eval" / "questions.json"
 
@@ -58,6 +63,10 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
 
     key = cfg.api_key(provider)
     requests = {
+        "gemini": (
+            "https://generativelanguage.googleapis.com/v1beta/models",
+            {"x-goog-api-key": key},
+        ),
         "openai": (
             (
                 cfg.llm_base_url.rstrip("/")
@@ -105,7 +114,8 @@ def cmd_ask(args: argparse.Namespace) -> int:
 
 def cmd_eval(args: argparse.Namespace) -> int:
     cfg = load_config()
-    kb = KnowledgeBase.from_file(cfg.knowledge_path)
+    backend = KeywordKnowledgeBase if args.keyword_only else KnowledgeBase
+    kb = backend.from_file(cfg.knowledge_path)
     results = run_eval(kb, cfg, load_cases(args.path))
     for r in results:
         mark = "✓" if r.passed else "✗"
@@ -198,6 +208,29 @@ def cmd_submission_check(args: argparse.Namespace) -> int:
     return 0 if not failed else 1
 
 
+def cmd_latency(args: argparse.Namespace) -> int:
+    paths = {Path(file).resolve() for pattern in args.paths for file in glob(pattern)}
+    samples = []
+    for path in paths:
+        try:
+            records = read_transcript(path)
+        except (ValueError, OSError):
+            print(f"Không đọc được transcript {path.name}")
+            return 1
+        for row in records:
+            if not isinstance(row, dict) or row.get("role") != "metric":
+                continue
+            ms = row.get("latency_ms")
+            if type(ms) in (int, float) and 0 <= ms < math.inf:
+                samples.append(ms)
+    if not samples:
+        print("Không có lượt đo hợp lệ.")
+        return 1
+    p90 = sorted(samples)[math.ceil(0.9 * len(samples)) - 1]
+    print(f"{len(samples)} lượt | trung bình {fmean(samples):.1f} ms | p90 {p90:.1f} ms")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="voice-agent", description="Day 26 Voice Agent hỏi đáp")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -212,7 +245,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     ev = sub.add_parser("eval", help="Đo retrieval accuracy trên eval/questions.json (offline)")
     ev.add_argument("--path", default=EVAL_PATH)
+    ev.add_argument("--keyword-only", action="store_true", help="Đo baseline từ khóa")
     ev.set_defaults(func=cmd_eval)
+
+    latency = sub.add_parser("latency", help="Tổng hợp độ trễ từ transcript JSONL")
+    latency.add_argument("paths", nargs="+")
+    latency.set_defaults(func=cmd_latency)
 
     run = sub.add_parser("run", help="Chạy voice agent, mở http://localhost:7860/client")
     run.add_argument("--host", default="localhost")
